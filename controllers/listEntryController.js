@@ -1,5 +1,5 @@
-export const getEntry = async (req, res, next) => {}
-export const getEntries = async (req, res, next) => {}
-export const createEntry = async (req, res, next) => {}
-export const updateEntry = async (req, res, next) => {}
-export const deleteEntry = async (req, res, next) => {}
+export const getListEntry = async (req, res, next) => {}
+export const getListEntries = async (req, res, next) => {}
+export const createListEntry = async (req, res, next) => {}
+export const updateListEntry = async (req, res, next) => {}
+export const deleteListEntry = async (req, res, next) => {}

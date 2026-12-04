@@ -1,5 +1,5 @@
 import express from "express";
-import { protectRoute } from "../middleware/authMiddleware.js";
+import { protectRoute } from "../middleware/protectRoute.js";
 import { getNotes, getNote, createNote, updateNote, deleteNote } from "../controllers/noteController.js";
 
 const router = express.Router();

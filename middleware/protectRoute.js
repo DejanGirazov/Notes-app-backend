@@ -1,4 +1,4 @@
-import User from "../MongoDB/models/userModal.js";
+import User from "../MongoDB/models/userModel.js";
 import jwt from 'jsonwebtoken';
 
 export const protectRoute = async (req, res, next) => {
