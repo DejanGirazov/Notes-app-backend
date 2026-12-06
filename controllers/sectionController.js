@@ -1,5 +1,166 @@
-export const getSections = async (req, res, next) => {}
-export const getSection = async (req, res, next) => {}
-export const createSection = async (req, res, next) => {}
-export const updateSection = async (req, res, next) => {}
-export const deleteSection = async (req, res, next) => {}
+import Section from "../MongoDB/models/sectionModel.js";
+import Project from "../MongoDB/models/projectModel.js";
+
+export const createSection = async (req, res) => {
+  try {
+    const { title, description } = req.body;
+    const projectId = req.params.projectId;
+    const userId = req.user._id;
+
+    const project = await Project.findOne({
+      _id: projectId,
+      user: userId,
+    });
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    const cleanTitle = title?.trim();
+
+    if (!cleanTitle) {
+      return res.status(400).json({ error: "Title is required" });
+    }
+
+    if (cleanTitle.length > 250) {
+      return res.status(400).json({
+        error: "Title cannot exceed 250 characters",
+      });
+    }
+
+    const section = new Section({
+      project: projectId,
+      title: cleanTitle,
+      description,
+    });
+
+    await section.save();
+
+    return res.status(201).json({
+      message: "Section created successfully",
+      section,
+    });
+  } catch (err) {
+    console.error("Error creating section:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const getSections = async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const userId = req.user._id;
+    const project = await Project.findOne({
+      _id: projectId,
+      user: userId,
+    });
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    const sections = await Section.find({ project: projectId });
+    res.status(200).json(sections);
+  } catch (err) {
+    console.log(err.message);
+    res.status(500).json({ error: "Server error", errorMessage: err.message });
+  }
+};
+export const getSection = async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const userId = req.user._id;
+    const project = await Project.findOne({
+      _id: projectId,
+      user: userId,
+    });
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    const sectionId = req.params.id;
+    const section = await Section.findOne({
+      _id: sectionId,
+      project: projectId,
+    });
+    if (!section) {
+      return res.status(404).json({ error: "Section not found" });
+    }
+    res.status(200).json(section);
+  } catch (err) {
+    console.log(err.message);
+    res.status(500).json({ error: "Server error", errorMessage: err.message });
+  }
+};
+export const updateSection = async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const userId = req.user._id;
+    const project = await Project.findOne({
+      _id: projectId,
+      user: userId,
+    });
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    const sectionId = req.params.id;
+    const { title, description } = req.body;
+    const section = await Section.findOne({
+      _id: sectionId,
+      project: projectId,
+    });
+    if (!section) {
+      return res.status(404).json({ error: "Section not found" });
+    }
+
+    if (title !== undefined) {
+      const cleanTitle = title?.trim();
+
+      if (!cleanTitle || cleanTitle.length > 250) {
+        return res.status(400).json({ error: "Invalid title" });
+      }
+
+      section.title = cleanTitle;
+    }
+
+    if (description !== undefined) {
+      section.description = description;
+    }
+
+    await section.save();
+
+    return res.status(200).json(section);
+  } catch (err) {
+    console.log(err.message);
+    res.status(500).json({ error: "Server error", errorMessage: err.message });
+  }
+};
+export const deleteSection = async (req, res) => {
+  try {
+    const projectId = req.params.projectId;
+    const userId = req.user._id;
+    const project = await Project.findOne({
+      _id: projectId,
+      user: userId,
+    });
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    const sectionId = req.params.id;
+    const section = await Section.findOneAndDelete({
+      _id: sectionId,
+      project: projectId,
+    });
+    if (!section) {
+      return res.status(404).json({ error: "Section not found" });
+    }
+    res.status(200).json({ message: "Section deleted successfully" });
+  } catch (err) {
+    console.log(err.message);
+    res.status(500).json({ error: "Server error", errorMessage: err.message });
+  }
+};
