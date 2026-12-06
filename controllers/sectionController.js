@@ -61,7 +61,7 @@ export const getSections = async (req, res) => {
     const sections = await Section.find({ project: projectId });
     res.status(200).json(sections);
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
     res.status(500).json({ error: "Server error", errorMessage: err.message });
   }
 };
@@ -88,7 +88,7 @@ export const getSection = async (req, res) => {
     }
     res.status(200).json(section);
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
     res.status(500).json({ error: "Server error", errorMessage: err.message });
   }
 };
@@ -133,7 +133,7 @@ export const updateSection = async (req, res) => {
 
     return res.status(200).json(section);
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
     res.status(500).json({ error: "Server error", errorMessage: err.message });
   }
 };
@@ -160,7 +160,7 @@ export const deleteSection = async (req, res) => {
     }
     res.status(200).json({ message: "Section deleted successfully" });
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
     res.status(500).json({ error: "Server error", errorMessage: err.message });
   }
 };

@@ -21,8 +21,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/sections", sectionRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/notes", noteRoutes);
-app.use("/api/section-notes", sectionNotesRoutes);
-app.use("/api/list-entries", listEntryRoutes);
+app.use("/api/sectionNotes", sectionNotesRoutes);
+app.use("/api/listEntries", listEntryRoutes);
 app.use("/api/lists", listRoutes);
 
 const PORT = process.env.PORT || 5000;
