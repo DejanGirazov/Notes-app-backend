@@ -1,5 +1,107 @@
-export const getNotes = async (req, res, next) => {}
-export const getNote = async (req, res, next) => {}
-export const createNote = async (req, res, next) => {}
-export const updateNote = async (req, res, next) => {}
-export const deleteNote = async (req, res, next) => {}
+import Note from "../MongoDB/models/noteModel.js";
+
+export const createNote = async (req, res) => {
+  try {
+    const { title, content, expirationDate } = req.body;
+    const trimmedTitle = title?.trim();
+    if (!trimmedTitle) {
+      return res.status(400).json({ error: "Title is required" });
+    }
+    if (trimmedTitle.length > 250) {
+      return res
+        .status(400)
+        .json({ error: "Title cannot exceed 250 characters" });
+    }
+    const userId = req.user._id;
+    const newNote = new Note({
+      user: userId,
+      title: trimmedTitle,
+      content: content || "",
+      expirationDate: expirationDate || null,
+    });
+    await newNote.save();
+    return res.status(201).json(newNote);
+  } catch (err) {
+    console.error("Error creating note:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const getNotes = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const notes = await Note.find({ user: userId });
+    return res.status(200).json(notes);
+  } catch (err) {
+    console.error("Error getting notes:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const getNote = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const note = await Note.findOne({ user: userId, _id: req.params.id });
+    if (!note) {
+      return res.status(404).json({ error: "Note not found" });
+    }
+    return res.status(200).json(note);
+  } catch (err) {
+    console.error("Error getting note:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const updateNote = async (req, res) => {
+  try {
+    const { title, content, expirationDate, pinned } = req.body;
+    const userId = req.user._id;
+    const note = await Note.findOne({ user: userId, _id: req.params.id });
+    if (!note) {
+      return res.status(404).json({ error: "Note not found" });
+    }
+    if (title !== undefined) {
+      const trimmedTitle = title?.trim();
+
+      if (!trimmedTitle) {
+        return res.status(400).json({ error: "Title cannot be empty" });
+      }
+
+      if (trimmedTitle.length > 250) {
+        return res.status(400).json({
+          error: "Title cannot exceed 250 characters",
+        });
+      }
+
+      note.title = trimmedTitle;
+    }
+
+    if (content !== undefined) {
+      note.content = content;
+    }
+
+    if (expirationDate !== undefined) {
+      note.expirationDate = expirationDate;
+    }
+
+    if (pinned !== undefined) {
+      note.pinned = pinned;
+    }
+    await note.save();
+    return res.status(200).json(note);
+  } catch (err) {
+    console.error("Error updating note:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const deleteNote = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const note = await Note.findOne({ user: userId, _id: req.params.id });
+    if (!note) {
+      return res.status(404).json({ error: "Note not found" });
+    }
+    await Note.findByIdAndDelete(req.params.id);
+    return res.status(200).json({ message: "Note deleted successfully" });
+  } catch (err) {
+    console.error("Error deleting note:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
