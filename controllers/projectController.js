@@ -1,4 +1,6 @@
 import Project from "../MongoDB/models/projectModel.js";
+import Section from "../MongoDB/models/sectionModel.js";
+import SectionNote from "../MongoDB/models/sectionNoteModel.js";
 
 export const createProject = async (req, res) => {
   try {
@@ -9,10 +11,10 @@ export const createProject = async (req, res) => {
       return res.status(400).json({ error: "Title is required" });
     }
     if (cleanTitle.length > 250) {
-    return res.status(400).json({
-        error: "Title cannot exceed 250 characters"
-    });
-}
+      return res.status(400).json({
+        error: "Title cannot exceed 250 characters",
+      });
+    }
     const newProject = new Project({
       user: userId,
       title: cleanTitle,
@@ -90,10 +92,10 @@ export const updateProject = async (req, res) => {
       .json({ message: "Project updated successfully", updatedProject });
   } catch (err) {
     console.error("Error updating project:", err);
-     if (err.name === "ValidationError") {
-        return res.status(400).json({
-            error: "Invalid project data"
-        });
+    if (err.name === "ValidationError") {
+      return res.status(400).json({
+        error: "Invalid project data",
+      });
     }
     res.status(500).json({ error: "Internal server error" });
   }
@@ -102,16 +104,31 @@ export const deleteProject = async (req, res) => {
   try {
     const projectId = req.params.id;
     const userId = req.user._id;
-    const project = await Project.findOneAndDelete({
+
+    const project = await Project.findOne({
       _id: projectId,
       user: userId,
     });
+
     if (!project) {
       return res.status(404).json({ error: "Project not found" });
     }
-    res.status(200).json({ message: "Project deleted successfully" });
+
+    const sections = await Section.find({ project: projectId });
+    const sectionIds = sections.map((section) => section._id);
+
+    await SectionNote.deleteMany({
+      section: { $in: sectionIds },
+    });
+
+    await Section.deleteMany({ project: projectId });
+    await project.deleteOne();
+
+    return res.status(200).json({
+      message: "Project deleted successfully",
+    });
   } catch (err) {
     console.error("Error deleting project:", err);
-    res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ error: "Internal server error" });
   }
 };

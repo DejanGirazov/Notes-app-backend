@@ -1,4 +1,5 @@
 import List from "../MongoDB/models/listModel.js";
+import ListEntry from "../MongoDB/models/listEntryModel.js";
 
 export const getLists = async (req, res) => {
   try {
@@ -85,13 +86,14 @@ export const updateList = async (req, res) => {
 export const deleteList = async (req, res) => {
   try {
     const userId = req.user._id;
-    const list = await List.findOneAndDelete({
-      user: userId,
-      _id: req.params.id,
-    });
+    const listId = req.params.id;
+    const list = await List.findOne({ _id: listId, user: userId });
     if (!list) {
       return res.status(404).json({ error: "List not found" });
     }
+    await ListEntry.deleteMany({ list: listId });
+    await list.deleteOne();
+    
     res.status(200).json({ message: "List deleted successfully" });
   } catch (err) {
     console.error("Error deleting list:", err);

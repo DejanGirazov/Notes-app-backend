@@ -1,5 +1,6 @@
 import Section from "../MongoDB/models/sectionModel.js";
 import Project from "../MongoDB/models/projectModel.js";
+import SectionNote from "../MongoDB/models/sectionNoteModel.js";
 
 export const createSection = async (req, res) => {
   try {
@@ -140,7 +141,9 @@ export const updateSection = async (req, res) => {
 export const deleteSection = async (req, res) => {
   try {
     const projectId = req.params.projectId;
+    const sectionId = req.params.id;
     const userId = req.user._id;
+
     const project = await Project.findOne({
       _id: projectId,
       user: userId,
@@ -150,17 +153,23 @@ export const deleteSection = async (req, res) => {
       return res.status(404).json({ error: "Project not found" });
     }
 
-    const sectionId = req.params.id;
-    const section = await Section.findOneAndDelete({
+    const section = await Section.findOne({
       _id: sectionId,
       project: projectId,
     });
+
     if (!section) {
       return res.status(404).json({ error: "Section not found" });
     }
-    res.status(200).json({ message: "Section deleted successfully" });
+
+    await SectionNote.deleteMany({ section: sectionId });
+    await section.deleteOne();
+
+    return res.status(200).json({
+      message: "Section and its notes deleted successfully",
+    });
   } catch (err) {
-    console.error(err.message);
-    res.status(500).json({ error: "Server error", errorMessage: err.message });
+    console.error("Error deleting section:", err);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };
