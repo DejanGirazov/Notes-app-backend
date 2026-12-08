@@ -1,16 +1,35 @@
 import List from "../MongoDB/models/listModel.js";
 import ListEntry from "../MongoDB/models/listEntryModel.js";
 
+
 export const getLists = async (req, res) => {
   try {
     const userId = req.user._id;
-    const lists = await List.find({ user: userId });
-    return res.status(200).json(lists);
+
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+
+    const skip = (page - 1) * limit;
+
+    const lists = await List.find({ user: userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const totalLists = await List.countDocuments({ user: userId });
+
+    return res.status(200).json({
+      lists,
+      currentPage: page,
+      totalPages: Math.ceil(totalLists / limit),
+      totalLists,
+    });
   } catch (err) {
     console.error("Error fetching lists:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
+
 export const getList = async (req, res) => {
   try {
     const userId = req.user._id;

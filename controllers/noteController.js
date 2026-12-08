@@ -26,16 +26,35 @@ export const createNote = async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 };
+
 export const getNotes = async (req, res) => {
   try {
     const userId = req.user._id;
-    const notes = await Note.find({ user: userId });
-    return res.status(200).json(notes);
+
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+
+    const skip = (page - 1) * limit;
+
+    const notes = await Note.find({ user: userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const totalNotes = await Note.countDocuments({ user: userId });
+
+    return res.status(200).json({
+      notes,
+      currentPage: page,
+      totalPages: Math.ceil(totalNotes / limit),
+      totalNotes,
+    });
   } catch (err) {
-    console.error("Error getting notes:", err);
+    console.error("Error fetching notes:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
+
 export const getNote = async (req, res) => {
   try {
     const userId = req.user._id;
