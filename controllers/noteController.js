@@ -124,3 +124,45 @@ export const deleteNote = async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 };
+
+export const searchNotes = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { query } = req.query;
+
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 20;
+    const skip = (page - 1) * limit;
+
+    if (!query || query.trim() === "") {
+      return res.status(400).json({ error: "Search query is required" });
+    }
+
+    const filter = {
+      user: userId,
+      $or: [
+        { title: { $regex: query.trim(), $options: "i" } },
+        { content: { $regex: query.trim(), $options: "i" } }
+      ]
+    };
+
+    const notes = await Note.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const totalNotes = await Note.countDocuments(filter);
+
+    return res.status(200).json({
+      notes,
+      currentPage: page,
+      totalPages: Math.ceil(totalNotes / limit),
+      totalNotes
+    });
+
+  } catch (err) {
+    console.error("Error searching notes:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+

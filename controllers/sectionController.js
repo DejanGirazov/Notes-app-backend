@@ -173,3 +173,52 @@ export const deleteSection = async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 };
+export const searchSections = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const projectId = req.params.projectId;
+    const { query } = req.query;
+
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 20;
+    const skip = (page - 1) * limit;
+
+    if (!query || query.trim() === "") {
+      return res.status(400).json({ error: "Search query is required" });
+    }
+
+    const project = await Project.findOne({
+      _id: projectId,
+      user: userId,
+    });
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
+
+    const filter = {
+      project: projectId,
+      $or: [
+        { title: { $regex: query.trim(), $options: "i" } },
+        { description: { $regex: query.trim(), $options: "i" } },
+      ],
+    };
+
+    const sections = await Section.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const totalSections = await Section.countDocuments(filter);
+
+    return res.status(200).json({
+      sections,
+      currentPage: page,
+      totalPages: Math.ceil(totalSections / limit),
+      totalSections,
+    });
+  } catch (err) {
+    console.error("Error searching sections:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};

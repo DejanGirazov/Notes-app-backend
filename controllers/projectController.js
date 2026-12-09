@@ -132,3 +132,36 @@ export const deleteProject = async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 };
+export const searchProjects = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { query } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = 20;
+    const skip = (page - 1) * limit;
+    if (!query || query.trim() === "") {
+      return res.status(400).json({ error: "Search query is required" });
+    }
+    const filter = {
+      user: userId,
+      $or: [
+        { title: { $regex: query.trim(), $options: "i" } },
+        { description: { $regex: query.trim(), $options: "i" } },
+      ],
+    };
+    const projects = await Project.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit);
+    const totalProjects = await Project.countDocuments(filter);
+    return res.status(200).json({
+      projects,
+      currentPage: page,
+      totalPages: Math.ceil(totalProjects / limit),
+      totalProjects,
+    });
+  } catch (err) {
+    console.error("Error searching projects:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
