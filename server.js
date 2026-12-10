@@ -24,7 +24,7 @@ app.use("/api/sectionNotes", sectionNotesRoutes);
 app.use("/api/listEntries", listEntryRoutes);
 app.use("/api/lists", listRoutes);
 
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 8080;
 
 connectDB()
   .then(() => {
