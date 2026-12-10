@@ -10,7 +10,6 @@ import sectionNotesRoutes from "./routes/sectionNotesRoutes.js";
 import listEntryRoutes from "./routes/listEntryRoutes.js";
 import listRoutes from "./routes/listRoutes.js";
 
-
 dotenv.config();
 const app = express();
 app.use(express.json());
@@ -27,15 +26,13 @@ app.use("/api/lists", listRoutes);
 
 const PORT = process.env.PORT || 5000;
 
-const startServer = async () => {
-    await connectDB();
-
-    app.listen(PORT, () => {
-        console.log(`Server is running on port ${PORT}`);
+connectDB()
+  .then(() => {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${PORT}`);
     });
-};
-startServer().catch((error) => {
-    console.error("Failed to start server:", error);
+  })
+  .catch((error) => {
+    console.error("Failed to connect to MongoDB:", error);
     process.exit(1);
-});
-
+  });
