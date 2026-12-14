@@ -1,4 +1,6 @@
 import Note from "../MongoDB/models/noteModel.js";
+import List from "../MongoDB/models/listModel.js";
+
 
 export const createNote = async (req, res) => {
   try {
@@ -162,6 +164,57 @@ export const searchNotes = async (req, res) => {
 
   } catch (err) {
     console.error("Error searching notes:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+export const getFeed = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+
+    const skip = (page - 1) * limit;
+
+    const feed = await Note.aggregate([
+      {
+        $match: { user: userId }
+      },
+      {
+        $addFields: { type: "note" }
+      },
+      {
+        $unionWith: {
+          coll: "lists",
+          pipeline: [
+            { $match: { user: userId } },
+            { $addFields: { type: "list" } }
+          ]
+        }
+      },
+      {
+        $sort: { createdAt: -1, _id: -1 }
+      },
+      {
+        $skip: skip
+      },
+      {
+        $limit: limit
+      }
+    ]);
+
+    const totalItems = await Note.countDocuments({ user: userId }) +
+      await List.countDocuments({ user: userId });
+
+    return res.status(200).json({
+      feed,
+      currentPage: page,
+      totalPages: Math.ceil(totalItems / limit),
+      totalItems
+    });
+
+  } catch (err) {
+    console.error("Error getting the feed:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
