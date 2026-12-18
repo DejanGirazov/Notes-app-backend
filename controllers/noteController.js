@@ -1,7 +1,6 @@
 import Note from "../MongoDB/models/noteModel.js";
 import List from "../MongoDB/models/listModel.js";
 
-
 export const createNote = async (req, res) => {
   try {
     const { title, content, expirationDate } = req.body;
@@ -144,8 +143,8 @@ export const searchNotes = async (req, res) => {
       user: userId,
       $or: [
         { title: { $regex: query.trim(), $options: "i" } },
-        { content: { $regex: query.trim(), $options: "i" } }
-      ]
+        { content: { $regex: query.trim(), $options: "i" } },
+      ],
     };
 
     const notes = await Note.find(filter)
@@ -159,9 +158,8 @@ export const searchNotes = async (req, res) => {
       notes,
       currentPage: page,
       totalPages: Math.ceil(totalNotes / limit),
-      totalNotes
+      totalNotes,
     });
-
   } catch (err) {
     console.error("Error searching notes:", err);
     return res.status(500).json({ error: "Internal server error" });
@@ -178,44 +176,54 @@ export const getFeed = async (req, res) => {
 
     const feed = await Note.aggregate([
       {
-        $match: { user: userId }
+        $match: { user: userId },
       },
       {
-        $addFields: { type: "note" }
+        $addFields: { type: "note" },
       },
       {
         $unionWith: {
           coll: "lists",
           pipeline: [
             { $match: { user: userId } },
-            { $addFields: { type: "list" } }
-          ]
-        }
+            { $addFields: { type: "list" } },
+            {
+              $lookup: {
+                from: "listentries",
+                localField: "_id",
+                foreignField: "list",
+                as: "entries",
+              },
+            },
+          ],
+        },
       },
       {
-        $sort: { createdAt: -1, _id: -1 }
+        $sort: { pinned: -1, createdAt: -1, _id: -1 },
       },
       {
-        $skip: skip
+        $sort: { createdAt: -1, _id: -1 },
       },
       {
-        $limit: limit
-      }
+        $skip: skip,
+      },
+      {
+        $limit: limit,
+      },
     ]);
 
-    const totalItems = await Note.countDocuments({ user: userId }) +
-      await List.countDocuments({ user: userId });
+    const totalItems =
+      (await Note.countDocuments({ user: userId })) +
+      (await List.countDocuments({ user: userId }));
 
     return res.status(200).json({
       feed,
       currentPage: page,
       totalPages: Math.ceil(totalItems / limit),
-      totalItems
+      totalItems,
     });
-
   } catch (err) {
     console.error("Error getting the feed:", err);
     return res.status(500).json({ error: "Internal server error" });
   }
 };
-
